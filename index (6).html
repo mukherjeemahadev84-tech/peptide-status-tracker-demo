@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peptide Regulatory Status Tracker (demo)</title>
+<meta name="description" content="US compounding status of commonly asked peptides, with the source behind every line. Demo build, checked 6 December 2026.">
+<style>
+:root{
+  --bg:#f6f5f1;--card:#ffffff;--ink:#1c1b19;--muted:#66635c;--line:#dedbd2;
+  --accent:#1f4e79;--accent-ink:#ffffff;
+  --c-cov-bg:#e3efe6;--c-cov-ink:#1d4a2c;
+  --c-no-bg:#f5e4e1;--c-no-ink:#7a2a1f;
+  --c-wait-bg:#f6ecd2;--c-wait-ink:#6b4a05;
+  --c-not-bg:#e6e6ea;--c-not-ink:#33343c;
+  --focus:#1f4e79;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#141413;--card:#1d1d1b;--ink:#ecebe6;--muted:#a3a097;--line:#34332f;
+    --accent:#8db8e3;--accent-ink:#0f1b27;
+    --c-cov-bg:#1c3324;--c-cov-ink:#a9d8b8;
+    --c-no-bg:#3a2320;--c-no-ink:#f0b3a9;
+    --c-wait-bg:#38300f;--c-wait-ink:#ecd28b;
+    --c-not-bg:#2b2c32;--c-not-ink:#c9cad3;
+    --focus:#8db8e3;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.wrap{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+.eyebrow{display:inline-block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--muted)}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.15;margin:14px 0 8px;font-weight:650}
+.sub{color:var(--muted);max-width:68ch;margin:0 0 18px}
+.notice{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:12px 14px;font-size:14.5px;margin:0 0 22px}
+.notice p{margin:0 0 6px}.notice p:last-child{margin:0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat b{display:block;font-size:26px;line-height:1.1}
+.stat span{font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+.controls input[type=search]{flex:1 1 220px;min-width:0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.count{font-size:13px;color:var(--muted);margin:0 0 8px}
+.list{display:grid;gap:8px}
+details.row{background:var(--card);border:1px solid var(--line);border-radius:10px}
+details.row[open]{border-color:var(--accent)}
+summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(150px,1.2fr) 2fr 20px;gap:10px;align-items:center;padding:12px 14px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:20px;color:var(--muted);justify-self:end;grid-column:4;grid-row:1}
+details[open] summary::after{content:"\2212"}
+.name{font-weight:600}
+.name small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+.short{font-size:14.5px;color:var(--muted)}
+.badge{display:inline-block;font-size:12.5px;font-weight:600;border-radius:6px;padding:3px 8px;line-height:1.3}
+.b-covered{background:var(--c-cov-bg);color:var(--c-cov-ink)}
+.b-no{background:var(--c-no-bg);color:var(--c-no-ink)}
+.b-wait{background:var(--c-wait-bg);color:var(--c-wait-ink)}
+.b-not{background:var(--c-not-bg);color:var(--c-not-ink)}
+.detail{padding:2px 14px 14px;border-top:1px solid var(--line)}
+.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 18px;margin:12px 0}
+.fact dt{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 2px}
+.fact dd{margin:0;font-size:14.5px}
+.note{font-size:14px;margin:0 0 10px}
+.src{font-size:13.5px;margin:0}
+.src a{margin-right:12px;white-space:nowrap}
+.checked{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+h2{font-size:21px;margin:34px 0 10px}
+.tl{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 14px 18px}
+.tl li::before{content:"";position:absolute;left:-6px;top:7px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.tl time{font-weight:600;font-size:14px}
+.tl p{margin:2px 0 0;font-size:14.5px}
+.read{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.read div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14.5px}
+.read b{display:block;margin-bottom:3px}
+.alert{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:26px}
+.alert h2{margin:0 0 6px}
+.alert p{margin:0 0 10px;font-size:14.5px;color:var(--muted)}
+.alert form{display:flex;flex-wrap:wrap;gap:8px}
+.alert input{flex:1 1 220px;min-width:0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.alert button{padding:9px 16px;border:0;border-radius:8px;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:600;cursor:pointer}
+.msg{font-size:13.5px;margin:8px 0 0;min-height:1.2em}
+footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted)}
+footer p{margin:0 0 8px}
+.empty{padding:22px;text-align:center;color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:10px}
+@media (max-width:720px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  summary{grid-template-columns:1fr 20px;gap:6px}
+  summary .short{grid-column:1/2;grid-row:3}
+  summary .st{grid-column:1/2;grid-row:2}
+  summary::after{grid-column:2;grid-row:1}
+  .facts,.read{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="eyebrow">Demo build</span>
+  <h1>Peptide Regulatory Status Tracker</h1>
+  <p class="sub">Where each commonly asked peptide stands in US pharmacy compounding, with the source behind every line and the date it was last checked. Data on this page was checked on 6 December 2026.</p>
+
+  <div class="notice">
+    <p><strong>This is regulatory information, not advice.</strong> It does not sell any product, suggest a dose or tell anyone how to use a peptide. It is not legal advice. Check the linked primary sources before relying on any line.</p>
+    <p>An entry under the HHS interim policy is not an FDA approval, and enforcement discretion is not legalization.</p>
+  </div>
+
+  <div class="stats" id="stats" aria-label="Summary"></div>
+
+  <div class="controls">
+    <input type="search" id="q" placeholder="Search a peptide" aria-label="Search a peptide">
+    <div class="chips" id="chips" role="group" aria-label="Filter by status"></div>
+  </div>
+  <p class="count" id="count" aria-live="polite"></p>
+  <div class="list" id="list"></div>
+
+  <h2>What changed, in order</h2>
+  <ul class="tl" id="tl"></ul>
+
+  <h2>How to read the status labels</h2>
+  <div class="read">
+    <div><b>Category 2 removal</b>FDA taking a peptide off its Category 2 table does not by itself allow compounding with it. It only means the nomination was withdrawn.</div>
+    <div><b>PCAC vote</b>The advisory committee vote is a recommendation. FDA still has to go through notice and comment rulemaking before a substance joins the 503A bulks list.</div>
+    <div><b>HHS interim policy</b>A conditional promise not to enforce against state-licensed pharmacies, federal facilities and licensed physicians for six named peptides in named forms. It is still a draft in the sources checked here.</div>
+    <div><b>Selling is a separate question</b>Research use only wording does not protect a seller, and website text alone can count as labeling. This tracker covers pharmacy compounding status, not retail sale.</div>
+  </div>
+
+  <div class="alert">
+    <h2>Change alerts</h2>
+    <p>Alerts are not switched on yet. Leave an email to be told when they are, and say which peptides your team tracks.</p>
+    <form id="form">
+      <input type="email" id="email" placeholder="you@company.com" aria-label="Email address" required>
+      <button type="submit">Request alerts</button>
+    </form>
+    <p class="msg" id="msg" role="status"></p>
+  </div>
+
+  <footer>
+    <p>Written by Mahadev Mukherjee, author of the Peptide Horizons newsletter and <a href="https://mahadev6.gumroad.com/l/peptide-compliance-dossier-2026" rel="noopener">The 2026 US Peptide Compliance and Research Dossier</a>.</p>
+    <p>Sources are linked on each line, with FDA and HHS documents marked as primary. Law firm and news summaries are labeled as summaries. Vote counts differ slightly between summaries for one peptide and are noted on that line.</p>
+  </footer>
+</div>
+
+<script>
+var CHECKED="6 Dec 2026";
+var L={
+  fda503a:["FDA 503A categories (primary)","https://www.fda.gov/media/94155/download"],
+  fdaCat2:["FDA Category 2 and withdrawn tables (primary)","https://www.fda.gov/Drugs/GuidanceComplianceRegulatoryInformation/PharmacyCompounding/ucm502449.htm"],
+  fr:["Federal Register notice 2026-22192 (primary)","https://public-inspection.federalregister.gov/2026-22192.pdf"],
+  appB:["HHS Appendix B (primary)","https://www.hhs.gov/sites/default/files/hhs-503a-peptide-enforcement-discretion-policy-appendix-b.pdf"],
+  brief:["FDA PCAC briefing page (primary)","https://www.fda.gov/media/193342/download"],
+  venable:["Venable summary","https://www.venable.com/insights/publications/2026/11/hhs-announces-interim-enforcement-discretion"],
+  dla:["DLA Piper vote table (summary)","https://www.dlapiper.com/en-lu/insights/publications/2026/07/fda-adcomm-recommends-adding-six-peptides-to-bulk-list"],
+  fdalaw:["FDA Law Blog, day one votes (summary)","https://www.thefdalawblog.com/2026/07/peptide-l-wave-pcac-approves-four-bulk-drug-substances-for-the-503a-list/"],
+  ajmc:["AJMC, panel outcome (summary)","https://ajmc.com/view/fda-panel-backs-6-peptides-for-compounding"],
+  orrick:["Orrick, April removal (summary)","https://www.orrick.com/Insights/2026/04/FDA-Announces-Removal-of-12-Peptides-from-Category-2-and-Schedules-PCAC-Meetings"],
+  akin:["Akin Gump summary","https://www.akingump.com/en/insights/blogs/eye-on-fda/hhs-announces-interim-enforcement-discretion-policy-for-compounding-six-peptides"]
+};
+var ST={
+  covered:{label:"In HHS interim policy (draft)",cls:"b-covered"},
+  no:{label:"PCAC voted against",cls:"b-no"},
+  wait:{label:"FDA review pending",cls:"b-wait"},
+  not:{label:"Not in HHS policy",cls:"b-not"}
+};
+var D=[
+ {n:"BPC-157",a:"BPC-157 acetate and free base",s:"covered",
+  short:"Recommended by PCAC. Named in the HHS draft for acetate only.",
+  pcac:"Recommended for the bulks list, 8 to 6 with 1 abstention (23 Jul 2026)",
+  hhs:"Acetate: subcutaneous, intramuscular, oral, topical",
+  fda:"In Category 2 from Sep 2023 until 22 Apr 2026, then nomination withdrawn",
+  note:"Not on the 503A bulks list yet. FDA staff had recommended against inclusion. The oral route needs documented human oral bioavailability under the draft conditions.",
+  src:["appB","venable","fdalaw","fda503a"]},
+ {n:"TB-500",a:"Thymosin beta-4 fragment (LKKTETQ)",s:"covered",
+  short:"Recommended by PCAC. Named in the HHS draft for acetate injectables.",
+  pcac:"Recommended, 8 to 6 with 1 abstention (23 Jul 2026)",
+  hhs:"Acetate: subcutaneous or intramuscular injectable",
+  fda:"In Category 2 from Sep 2023 until 22 Apr 2026, then nomination withdrawn",
+  note:"The FDA briefing noted no human data for TB-500. Not on the bulks list yet.",
+  src:["appB","venable","fdalaw","fdaCat2"]},
+ {n:"KPV",a:"KPV acetate and free base",s:"covered",
+  short:"Recommended by PCAC. Named in the HHS draft for topical and oral acetate.",
+  pcac:"Recommended, 8 to 6 with 1 abstention (23 Jul 2026)",
+  hhs:"Acetate: topical, oral",
+  fda:"In Category 2 from Sep 2023 until 22 Apr 2026, then nomination withdrawn",
+  note:"Oral forms need documented human oral bioavailability under the draft conditions.",
+  src:["appB","venable","fdalaw","fdaCat2"]},
+ {n:"MOTS-c",a:"MOTS-c acetate and free base",s:"covered",
+  short:"Recommended by PCAC. Named in the HHS draft for acetate injectables.",
+  pcac:"Recommended, 7 to 5 with 2 abstentions (23 Jul 2026)",
+  hhs:"Acetate: subcutaneous or intramuscular injectable",
+  fda:"In Category 2 from Sep 2023 until 22 Apr 2026, then nomination withdrawn",
+  note:"One law firm table lists 8 to 6 with 1 abstention. Two other sources give 7 to 5 with 2 abstentions, which is used here. Check the committee record for the final count.",
+  src:["appB","fdalaw","ajmc","dla"]},
+ {n:"Epitalon",a:"Epitalon acetate",s:"covered",
+  short:"Recommended by PCAC. Named in the HHS draft for acetate injectables in courses.",
+  pcac:"Recommended, 7 to 4 (24 Jul 2026)",
+  hhs:"Acetate: subcutaneous or intramuscular injectable, intermittent courses",
+  fda:"In Category 2 from Sep 2023 until 22 Apr 2026, then nomination withdrawn",
+  note:"Abstentions are not reported in the summary that gives this count.",
+  src:["appB","venable","dla","ajmc"]},
+ {n:"Semax",a:"Semax free base",s:"covered",
+  short:"Recommended by PCAC. Named in the HHS draft as intranasal free base.",
+  pcac:"Recommended, 8 to 5 (24 Jul 2026)",
+  hhs:"Free base: intranasal",
+  fda:"In Category 2 from Sep 2023 until 22 Apr 2026, then nomination withdrawn",
+  note:"The HHS draft names the free base, not the acetate.",
+  src:["appB","venable","dla","ajmc"]},
+ {n:"Emideltide",a:"Also called DSIP",s:"no",
+  short:"The only one of the seven that PCAC did not recommend.",
+  pcac:"Not recommended, 6 to 7 (24 Jul 2026)",
+  hhs:"Not named in the draft policy",
+  fda:"Listed in FDA nominated-but-withdrawn table",
+  note:"Not covered by the HHS interim policy. Check the FDA table for any later change.",
+  src:["dla","ajmc","venable","fdaCat2"]},
+ {n:"GHK-Cu",a:"Copper peptide",s:"wait",
+  short:"FDA says it will consult PCAC before the end of February 2027.",
+  pcac:"Not yet reviewed. FDA intends to consult PCAC before end of Feb 2027",
+  hhs:"Not named in the draft policy",
+  fda:"Removed from Category 1 on 22 Apr 2026 after nominators withdrew. One nominator then said it withdrew only the injectable route, and FDA says the non-injectable version will be added back to Category 1",
+  note:"This line follows FDA's own category notice, last updated 14 May 2026. Open it to see whether FDA has changed the wording since.",
+  src:["fda503a","orrick"]},
+ {n:"LL-37",a:"Cathelicidin LL-37",s:"wait",
+  short:"Second PCAC meeting expected before February 2027, per a law firm summary.",
+  pcac:"Not yet reviewed. A second meeting is expected before Feb 2027 (law firm summary)",
+  hhs:"Not named in the draft policy",
+  fda:"Listed in FDA nominated-but-withdrawn table",
+  note:"The meeting expectation comes from a Sheppard Mullin update dated 18 Sep 2026. FDA's own page names only GHK-Cu for that window, so treat the others as expected, not scheduled.",
+  src:["fdaCat2","orrick"]},
+ {n:"Melanotan II",a:"MT-II",s:"wait",
+  short:"Second PCAC meeting expected before February 2027, per a law firm summary.",
+  pcac:"Not yet reviewed. A second meeting is expected before Feb 2027 (law firm summary)",
+  hhs:"Not named in the draft policy",
+  fda:"Listed in FDA nominated-but-withdrawn table",
+  note:"Earlier public statements in February 2026 suggested it might stay in Category 2. FDA's current table is the source to check.",
+  src:["fdaCat2","orrick","ajmc"]},
+ {n:"PEG-MGF",a:"Mechano growth factor, pegylated",s:"wait",
+  short:"Second PCAC meeting expected before February 2027, per a law firm summary.",
+  pcac:"Not yet reviewed. A second meeting is expected before Feb 2027 (law firm summary)",
+  hhs:"Not named in the draft policy",
+  fda:"Listed in FDA nominated-but-withdrawn table",
+  note:"Same note as LL-37: the meeting is expected, not confirmed by FDA's own page.",
+  src:["fdaCat2","orrick"]},
+ {n:"Dihexa",a:"Dihexa acetate",s:"wait",
+  short:"Second PCAC meeting expected before February 2027, per a law firm summary.",
+  pcac:"Not yet reviewed. A second meeting is expected before Feb 2027 (law firm summary)",
+  hhs:"Not named in the draft policy",
+  fda:"Listed in FDA nominated-but-withdrawn table",
+  note:"Same note as LL-37: the meeting is expected, not confirmed by FDA's own page.",
+  src:["fdaCat2","orrick"]},
+ {n:"CJC-1295",a:"",s:"not",
+  short:"Not on the July agenda and not in the HHS draft policy.",
+  pcac:"Not on the 23 to 24 Jul 2026 agenda. Earlier PCAC votes on it were negative",
+  hhs:"Not named in the draft policy",
+  fda:"Listed in FDA nominated-but-withdrawn table",
+  note:"Sits in a regulatory gap. No interim pathway found for it in the sources checked.",
+  src:["fdaCat2","venable"]},
+ {n:"Ipamorelin",a:"Ipamorelin acetate",s:"not",
+  short:"Not on the July agenda and not in the HHS draft policy.",
+  pcac:"Not on the 23 to 24 Jul 2026 agenda. Earlier PCAC votes on it were negative",
+  hhs:"Not named in the draft policy",
+  fda:"FDA's page lists it in the withdrawn table and also in the active table that applies under the 503B policy",
+  note:"The split listing is worth checking directly on FDA's page before anyone relies on this line.",
+  src:["fdaCat2","venable"]}
+];
+var TL=[
+ ["15 Apr 2026","FDA says it will remove 12 peptides from Category 2 because the nominations were withdrawn, and says it will still take seven to PCAC. Removal alone does not allow compounding.","orrick"],
+ ["22 Apr 2026","The Category 2 removals take effect. GHK-Cu is also taken out of Category 1 the same day.","fda503a"],
+ ["23 to 24 Jul 2026","PCAC recommends six of seven peptides for the 503A bulks list. Emideltide is not recommended. FDA staff had advised against all seven.","ajmc"],
+ ["24 Aug 2026","FDA sends four warning letters to peptide websites over unapproved new drug claims. None of the peptides named in them were under PCAC review. Source: Sheppard Mullin FDA Law Update, 18 Sep 2026.",null],
+ ["28 to 30 Oct 2026","HHS signs a draft enforcement discretion policy for six peptides and publishes the notice in the Federal Register on 30 Oct. FDA is not the author.","fr"],
+ ["13 Nov 2026","Comment period on the HHS draft closes. No final version was found in this check on 6 Dec 2026.","venable"],
+ ["Before end Feb 2027","FDA says it intends to consult PCAC on GHK-Cu.","fda503a"]
+];
+var state={f:"all",q:""};
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function link(k){return '<a href="'+L[k][1]+'" target="_blank" rel="noopener">'+esc(L[k][0])+'</a>'}
+function stats(){
+  var c={covered:0,no:0,wait:0,not:0};D.forEach(function(d){c[d.s]++});
+  var t=[[c.covered,"in the HHS interim policy (draft)"],[c.no,"voted against by PCAC"],[c.wait,"waiting on a further FDA review"],[c.not,"not in the HHS policy"]];
+  $("stats").innerHTML=t.map(function(x){return '<div class="stat"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>'}).join("");
+}
+function chips(){
+  var o=[["all","All "+D.length]].concat(Object.keys(ST).map(function(k){return[k,ST[k].label]}));
+  $("chips").innerHTML=o.map(function(x){return '<button type="button" class="chip" data-f="'+x[0]+'" aria-pressed="'+(state.f===x[0])+'">'+esc(x[1])+'</button>'}).join("");
+  Array.prototype.forEach.call($("chips").querySelectorAll("button"),function(b){b.onclick=function(){state.f=b.getAttribute("data-f");chips();render()}});
+}
+function render(){
+  var q=state.q.trim().toLowerCase();
+  var rows=D.filter(function(d){return(state.f==="all"||d.s===state.f)&&(!q||(d.n+" "+d.a).toLowerCase().indexOf(q)>-1)});
+  $("count").textContent=rows.length+" of "+D.length+" peptides shown";
+  if(!rows.length){$("list").innerHTML='<div class="empty">No peptide matches that search.</div>';return}
+  $("list").innerHTML=rows.map(function(d){
+    var s=ST[d.s];
+    return '<details class="row"><summary><span class="name">'+esc(d.n)+(d.a?'<small>'+esc(d.a)+'</small>':'')+'</span><span class="st"><span class="badge '+s.cls+'">'+esc(s.label)+'</span></span><span class="short">'+esc(d.short)+'</span></summary>'+
+    '<div class="detail"><dl class="facts"><div class="fact"><dt>PCAC, July 2026</dt><dd>'+esc(d.pcac)+'</dd></div><div class="fact"><dt>HHS interim policy (draft)</dt><dd>'+esc(d.hhs)+'</dd></div><div class="fact" style="grid-column:1/-1"><dt>FDA category tables</dt><dd>'+esc(d.fda)+'</dd></div></dl>'+
+    '<p class="note">'+esc(d.note)+'</p><p class="src">Sources: '+d.src.map(link).join("")+'</p><p class="checked">Last checked '+CHECKED+'</p></div></details>';
+  }).join("");
+}
+function timeline(){
+  $("tl").innerHTML=TL.map(function(t){return '<li><time>'+esc(t[0])+'</time><p>'+esc(t[1])+(t[2]?' <a href="'+L[t[2]][1]+'" target="_blank" rel="noopener">Source</a>':'')+'</p></li>'}).join("");
+}
+$("q").addEventListener("input",function(e){state.q=e.target.value;render()});
+$("form").addEventListener("submit",function(e){
+  e.preventDefault();
+  var em=$("email").value.trim();
+  if(!em||em.indexOf("@")<1){$("msg").textContent="Enter a valid email address.";return}
+  var sub=encodeURIComponent("Peptide tracker alerts request");
+  var body=encodeURIComponent("Please add me to the alert list.\nEmail: "+em+"\nPeptides we track: ");
+  $("msg").textContent="Your mail app should open with the request ready to send. Nothing is stored from this page.";
+  window.location.href="mailto:nexus@growwithmahadev.com?subject="+sub+"&body="+body;
+});
+stats();chips();render();timeline();
+</script>
+</body>
+</html>
